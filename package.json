@@ -1,0 +1,29 @@
+{
+  "name": "hasaki-playwright-testing",
+  "version": "1.0.0",
+  "description": "Kiểm thử tự động website Hasaki.vn bằng Playwright Test",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:real": "playwright test --project=\"Real Chrome\" --headed",
+    "test:real:cart": "playwright test tests/04-cart.spec.js --project=\"Real Chrome\" --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "test:search": "playwright test tests/02-search.spec.js",
+    "test:cart": "playwright test tests/04-cart.spec.js",
+    "test:mobile": "playwright test tests/06-responsive.spec.js"
+  },
+  "keywords": [
+    "playwright",
+    "automation-testing",
+    "hasaki",
+    "e2e-testing"
+  ],
+  "author": "QA Automation Student Project",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.54.0",
+    "dotenv": "^16.4.7"
+  }
+}

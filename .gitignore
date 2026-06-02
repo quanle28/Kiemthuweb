@@ -1,0 +1,16 @@
+node_modules/
+playwright-report/
+test-results/**
+!test-results/
+!test-results/.gitkeep
+.env
+.env.local
+!.env.example
+storageState.json
+.chrome-profile/
+.DS_Store
+Thumbs.db
+*.log
+chrome-profile/
+user-data-dir/
+.env
