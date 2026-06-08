@@ -33,6 +33,12 @@ const test = base.extend({
     }
 
     const projectUse = testInfo.project.use || {};
+    
+    const launchArgs = ['--test-type', '--disable-notifications'];
+    if (process.env.CHROME_PROFILE_DIRECTORY) {
+      launchArgs.push(`--profile-directory=${process.env.CHROME_PROFILE_DIRECTORY}`);
+    }
+
     const context = await chromium.launchPersistentContext(chromeUserDataDir, {
       executablePath: chromePath,
       headless: false,
@@ -44,9 +50,8 @@ const test = base.extend({
       locale: 'vi-VN',
       ignoreHTTPSErrors: true,
       baseURL: 'https://hasaki.vn',
-      args: process.env.CHROME_PROFILE_DIRECTORY
-        ? [`--profile-directory=${process.env.CHROME_PROFILE_DIRECTORY}`]
-        : [],
+      ignoreDefaultArgs: ['--enable-automation'], // Vẫn giữ lệnh tắt thông báo
+      args: launchArgs,
     });
 
     await use(context);

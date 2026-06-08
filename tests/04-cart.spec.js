@@ -69,25 +69,111 @@ async function ensureCartHasProduct(page) {
 }
 
 test.describe('Cart - Giỏ hàng', () => {
-  test('TC10 - Thêm sản phẩm vào giỏ hàng thành công', async ({ page }) => {
-    // Act
-    const cartPage = await addProductAndOpenCart(page);
+  test('TC22 - Thay đổi dung tích/phân loại rồi bấm Giỏ hàng', async ({ page }) => {
+    // 1. Dùng mảng từ khóa tìm kiếm chung chung như cũ
+    const keywords = [testData.searchValidKeyword, testData.searchValidKeyword2, 'bioderma', 'sữa rửa mặt'];
+    let added = false;
 
-    // Assert
+    for (const keyword of keywords) {
+      const homePage = new HomePage(page);
+      await homePage.goto();
+      await homePage.searchProduct(keyword);
+
+      const searchPage = new SearchPage(page);
+      await searchPage.verifySearchResultsVisible();
+
+      // Lấy 3 link sản phẩm đầu tiên
+      const hrefs = await page.locator('main a[href*="/san-pham/"]:has(img)').evaluateAll((links) =>
+        [...new Set(links.map((link) => link.href).filter(Boolean))].slice(0, 3)
+      );
+
+      for (const href of hrefs) {
+        await page.goto(href, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await waitForPageReady(page);
+
+        // 2. Kiểm tra nếu có phân loại (Dung tích/Màu sắc) thì đổi phân loại khác
+        const variantLabel = page.getByText(/dung tích:|màu sắc:|phân loại:/i).first();
+        if (await variantLabel.isVisible().catch(() => false)) {
+            const variantBlock = variantLabel.locator('xpath=./.. | ./parent::*/parent::*').first();
+            
+            // Tìm tất cả các NÚT dung tích thực sự (chỉ thẻ a hoặc button), bỏ qua các nhãn văn bản có dấu hai chấm
+            const allOptionBtns = variantBlock.locator('a, button')
+                .filter({ hasNotText: /:|yêu thích|chia sẻ/i })
+                .filter({ hasText: /[a-zA-Z0-9]/ });
+            
+            const count = await allOptionBtns.count();
+            let hasChanged = false;
+            
+            if (count > 1) {
+                // Duyệt qua từng nút để xử lý
+                for (let i = 0; i < count; i++) {
+                    const btn = allOptionBtns.nth(i);
+                    const className = (await btn.getAttribute('class')) || '';
+                    const style = (await btn.getAttribute('style')) || '';
+                    
+                    // Nút nào đang được chọn (phát sáng) thì khoanh xanh dương
+                    const isSelected = className.includes('active') || className.includes('selected') || className.includes('current') || style.includes('#ff6600') || style.includes('255, 102, 0');
+                    
+                    if (isSelected) {
+                        await btn.evaluate(node => node.style.border = '3px solid blue').catch(() => {});
+                        await page.waitForTimeout(500); // Tạm dừng xíu để user kịp nhìn
+                    } else if (!hasChanged) {
+                        // Nút nào chưa chọn thì khoanh đỏ rồi bấm đổi
+                        await btn.evaluate(node => node.style.border = '3px solid red').catch(() => {});
+                        await page.waitForTimeout(1500);
+                        
+                        await btn.click({ force: true });
+                        
+                        // THEO ĐÚNG YÊU CẦU: DỪNG KHOẢNG 2S ĐỂ TRANG LOAD
+                        await page.waitForTimeout(2000);
+                        hasChanged = true;
+                    }
+                }
+            }
+        }
+
+        // 3. Tìm nút Giỏ hàng qua hàm chuẩn của ProductDetailPage
+        const productDetailPage = new ProductDetailPage(page);
+        const addToCartBtn = productDetailPage.getAddToCartButton();
+        if (await addToCartBtn.isVisible().catch(() => false)) {
+            // Khoanh đỏ nút
+            await addToCartBtn.evaluate(node => node.style.border = '2px solid red').catch(() => {});
+            await page.waitForTimeout(1500);
+        }
+
+        // Add vào giỏ hàng
+        const addResult = await productDetailPage.addToCartWithOptionalLogin(
+          process.env.HASAKI_EMAIL,
+          process.env.HASAKI_PASSWORD
+        );
+
+        if (addResult.status === 'added') {
+          added = true;
+          break;
+        }
+      }
+      if (added) break;
+    }
+
+    expect(added, 'Phải tìm thấy ít nhất một sản phẩm còn hàng để thêm vào giỏ').toBe(true);
+    
+    // 4. Mở trang giỏ hàng và kiểm tra
+    await page.goto('https://hasaki.vn/checkout/cart', { waitUntil: 'domcontentloaded', timeout: 15000 });
+    const cartPage = new CartPage(page);
     await cartPage.verifyCartPageLoaded();
     await cartPage.verifyProductInCart();
   });
 
-  test('TC11 - Kiểm tra thông tin sản phẩm trong giỏ hàng', async ({ page }) => {
-    // Act
-    const cartPage = await addProductAndOpenCart(page);
+  test('TC23 - Kiểm tra thông tin sản phẩm trong giỏ hàng', async ({ page }) => {
+    // Nếu giỏ hàng chưa có sản phẩm nào thì mới thêm, còn có rồi thì vào luôn
+    const cartPage = await ensureCartHasProduct(page);
 
     // Assert
     await cartPage.verifyProductInCart();
     await cartPage.verifyCartTotalVisible();
   });
 
-  test('TC12 - Tăng giảm số lượng sản phẩm trong giỏ', async ({ page }) => {
+  test('TC24 - Tăng giảm số lượng sản phẩm trong giỏ', async ({ page }) => {
     // Arrange — mở giỏ hàng, đảm bảo có sản phẩm
     const cartPage = await ensureCartHasProduct(page);
     await cartPage.verifyProductInCart();
@@ -118,7 +204,7 @@ test.describe('Cart - Giỏ hàng', () => {
     expect(Number(afterDecreaseValue), 'Số lượng phải giảm sau khi bấm giảm').toBeLessThan(Number(afterIncreaseValue));
   });
 
-  test('TC13 - Xóa sản phẩm khỏi giỏ hàng', async ({ page }) => {
+  test('TC25 - Xóa sản phẩm khỏi giỏ hàng', async ({ page }) => {
     // Arrange — mở giỏ hàng, đảm bảo có sản phẩm
     const cartPage = await ensureCartHasProduct(page);
     await cartPage.verifyProductInCart();
@@ -137,5 +223,61 @@ test.describe('Cart - Giỏ hàng', () => {
         return await cartPage.getProductInCart().count();
       }, { timeout: 10000, message: 'Chờ số lượng sản phẩm trong giỏ giảm sau khi xóa' })
       .toBeLessThan(beforeProductCount);
+  });
+
+  test('TC26 - Click vào tên sản phẩm trong giỏ để xem chi tiết', async ({ page }) => {
+    const cartPage = await ensureCartHasProduct(page);
+    
+    // Tìm link sản phẩm trong giỏ
+    const productLink = cartPage.getProductInCart().first();
+    await expect(productLink).toBeVisible();
+    
+    // Khoanh đỏ để user nhìn
+    await productLink.evaluate(node => node.style.border = '2px solid red').catch(() => {});
+    await page.waitForTimeout(1500);
+    
+    // Click vào sản phẩm
+    await productLink.click({ force: true });
+    
+    // Chờ chuyển trang và verify URL chứa /san-pham/
+    await expect(page).toHaveURL(/.*\/san-pham\/.*/, { timeout: 15000 });
+  });
+
+  test('TC27 - Click "Tiếp tục mua hàng" để quay lại trang mua sắm', async ({ page }) => {
+    await ensureCartHasProduct(page);
+    
+    // Tìm nút/link "Tiếp tục mua hàng" ở góc dưới bên trái dựa theo ảnh chụp
+    const continueShoppingBtn = page.getByText(/tiếp tục mua hàng/i).first();
+    await expect(continueShoppingBtn).toBeVisible({ timeout: 5000 });
+    
+    // Khoanh đỏ để user quan sát
+    await continueShoppingBtn.evaluate(node => node.style.border = '2px solid red').catch(() => {});
+    await page.waitForTimeout(2000);
+    
+    // Bấm vào nút
+    await continueShoppingBtn.click({ force: true });
+    
+    // Chờ và kiểm tra URL đã rời khỏi giỏ hàng
+    await expect(page).not.toHaveURL(/.*hasaki\.vn\/checkout\/cart\/?$/, { timeout: 15000 });
+  });
+
+  test('TC28 @demo-fail EXPECTED DEMO FAIL - Mong đợi có ô nhập Mã giảm giá', async ({ page }) => {
+    await ensureCartHasProduct(page);
+    
+    // Tìm nhãn "Giảm giá:" trên khu vực Hóa đơn và khoanh đỏ như cũ
+    const discountLabel = page.getByText(/giảm giá:/i).first();
+    if (await discountLabel.isVisible({ timeout: 5000 }).catch(() => false)) {
+      const discountRow = discountLabel.locator('..');
+      await discountRow.evaluate(node => node.style.border = '2px solid red').catch(() => {});
+    }
+    
+    // Thử tìm ô input cho mã giảm giá để demo fail
+    const discountInput = page.getByPlaceholder(/mã giảm giá|discount|coupon/i).or(page.locator('input[name*="coupon"]')).first();
+    
+    // Chờ 2.5s để demo dừng lại cho người xem nhìn thấy phần khoanh đỏ
+    await page.waitForTimeout(2500);
+    
+    // Cố tình ép Playwright đi tìm ô nhập mã giảm giá (sẽ fail vì không tồn tại trên trang giỏ hàng)
+    await expect(discountInput).toBeVisible({ timeout: 3000 });
   });
 });

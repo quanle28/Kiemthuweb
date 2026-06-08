@@ -16,6 +16,7 @@ module.exports = defineConfig({
   reporter: [
     ['list'],
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
+    ['./reporters/excel-reporter.js']
   ],
   use: {
     baseURL: 'https://hasaki.vn',
@@ -26,6 +27,9 @@ module.exports = defineConfig({
     trace: 'retain-on-failure',
     ignoreHTTPSErrors: true,
     locale: 'vi-VN',
+    launchOptions: {
+      args: ['--test-type', '--disable-notifications']
+    }
   },
   projects: [
     {

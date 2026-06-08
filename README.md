@@ -127,19 +127,41 @@ Hoặc:
 npm run test:headed
 ```
 
-## 12. Cách mở báo cáo HTML
+## 13. Xuất Excel Report tự động
 
+- Sau khi chạy Playwright, hệ thống tự sinh file Excel report trong thư mục `reports`.
+- File chính: `reports/Test_Cases_Hasaki_Report.xlsx`
+- File backup có timestamp cũng được tạo tự động.
+- Excel report gồm 2 sheet:
+  1. Test Cases
+  2. Summary
+
+Cách chạy toàn bộ test:
 ```powershell
-npx playwright show-report
+npm run test
 ```
 
-Hoặc:
+Cách chạy test không tính demo fail:
+```powershell
+npm run test:skip-demo
+```
 
+Cách chạy riêng demo fail:
+```powershell
+npm run test:only-demo
+```
+
+Cách mở HTML report:
 ```powershell
 npm run report
 ```
 
-## 13. Cách chạy riêng từng file
+Cách mở Excel report:
+```powershell
+npm run report:excel
+```
+
+## 14. Cách chạy riêng từng file
 
 Ví dụ chạy riêng test tìm kiếm:
 

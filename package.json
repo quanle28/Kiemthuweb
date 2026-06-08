@@ -7,12 +7,11 @@
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "test:real": "playwright test --project=\"Real Chrome\" --headed",
-    "test:real:cart": "playwright test tests/04-cart.spec.js --project=\"Real Chrome\" --headed",
-    "test:ui": "playwright test --ui",
+    "test:mobile": "playwright test --project=\"Mobile Chrome / Pixel 5\" --headed",
+    "test:skip-demo": "playwright test --grep-invert @demo-fail",
+    "test:only-demo": "playwright test --grep @demo-fail --headed",
     "report": "playwright show-report",
-    "test:search": "playwright test tests/02-search.spec.js",
-    "test:cart": "playwright test tests/04-cart.spec.js",
-    "test:mobile": "playwright test tests/06-responsive.spec.js"
+    "report:excel": "start reports\\Test_Cases_Hasaki_Report.xlsx"
   },
   "keywords": [
     "playwright",
@@ -24,6 +23,7 @@
   "license": "MIT",
   "devDependencies": {
     "@playwright/test": "^1.54.0",
-    "dotenv": "^16.4.7"
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0"
   }
 }

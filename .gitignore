@@ -11,6 +11,3 @@ storageState.json
 .DS_Store
 Thumbs.db
 *.log
-chrome-profile/
-user-data-dir/
-.env

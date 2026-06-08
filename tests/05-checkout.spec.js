@@ -83,7 +83,7 @@ async function goToCheckoutFromCart(page) {
 }
 
 test.describe('Checkout - Thanh toán an toàn, không đặt hàng thật', () => {
-  test('TC14 - Truy cập checkout từ giỏ hàng', async ({ page }) => {
+  test('TC29 - Truy cập checkout từ giỏ hàng', async ({ page }) => {
     // Act — Bấm Tiến hành đặt hàng từ giỏ hàng
     const checkoutPage = await goToCheckoutFromCart(page);
 
@@ -92,7 +92,7 @@ test.describe('Checkout - Thanh toán an toàn, không đặt hàng thật', () 
     await checkoutPage.stopBeforePlaceOrder();
   });
 
-  test('TC15 - Kiểm tra validate thông tin checkout bắt buộc', async ({ page }) => {
+  test('TC30 - Kiểm tra validate thông tin checkout bắt buộc', async ({ page }) => {
     // Arrange
     const checkoutPage = await goToCheckoutFromCart(page);
 
@@ -100,5 +100,4 @@ test.describe('Checkout - Thanh toán an toàn, không đặt hàng thật', () 
     await checkoutPage.fillShippingFormButDoNotSubmitFinalOrder();
     await checkoutPage.verifyRequiredFieldValidation();
   });
-
 });
