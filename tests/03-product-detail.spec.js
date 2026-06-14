@@ -17,7 +17,7 @@ async function openFirstProductFromSearch(page) {
 }
 
 test.describe('Product Detail - Chi tiết sản phẩm', () => {
-  test('TC15 - Mở chi tiết sản phẩm từ kết quả tìm kiếm', async ({ page }) => {
+  test('TC18 - Mở chi tiết sản phẩm từ kết quả tìm kiếm', async ({ page }) => {
     // Arrange
 
     // Act
@@ -27,7 +27,7 @@ test.describe('Product Detail - Chi tiết sản phẩm', () => {
     await productDetailPage.verifyProductDetailLoaded();
   });
 
-  test('TC16 - Kiểm tra thông tin chi tiết sản phẩm', async ({ page }) => {
+  test('TC19 - Kiểm tra thông tin chi tiết sản phẩm', async ({ page }) => {
     // Arrange
 
     // Act
@@ -40,7 +40,7 @@ test.describe('Product Detail - Chi tiết sản phẩm', () => {
     await productDetailPage.verifyAddToCartButtonVisible();
   });
 
-  test('TC17 - Kiểm tra nút thêm vào giỏ hàng trên trang chi tiết', async ({ page }) => {
+  test('TC20 - Kiểm tra nút thêm vào giỏ hàng trên trang chi tiết', async ({ page }) => {
     // Arrange
     const productDetailPage = await openFirstProductFromSearch(page);
 
@@ -52,7 +52,7 @@ test.describe('Product Detail - Chi tiết sản phẩm', () => {
     await productDetailPage.addToCart();
   });
 
-  test('TC18 - Click vào hình thu nhỏ (thumbnail) để xem ảnh', async ({ page }) => {
+  test('TC21 - Click vào hình thu nhỏ (thumbnail) để xem ảnh', async ({ page }) => {
     await openFirstProductFromSearch(page);
     await page.waitForTimeout(1000); // Đợi load ảnh
     
@@ -77,7 +77,7 @@ test.describe('Product Detail - Chi tiết sản phẩm', () => {
     }
   });
 
-  test('TC19 - Cuộn xuống và click "Xem thêm" ở phần mô tả sản phẩm', async ({ page }) => {
+  test('TC22 - Cuộn xuống và click "Xem thêm" ở phần mô tả sản phẩm', async ({ page }) => {
     await openFirstProductFromSearch(page);
     
     // Định vị sơ bộ để cuộn xuống khu vực Mô tả trước
@@ -85,32 +85,26 @@ test.describe('Product Detail - Chi tiết sản phẩm', () => {
     await descTab.scrollIntoViewIfNeeded().catch(() => {});
     await page.evaluate(() => window.scrollBy(0, -100)); // Lùi lại chút xíu tránh dính menu
     
-    // Định vị TẤT CẢ các thẻ có khả năng là nút bấm (a, button, span) bắt đầu bằng chữ "Xem thêm"
-    const readMoreBtns = page.locator('a, button, span').filter({ hasText: /^Xem thêm/i });
-    let targetBtn = null;
+    // Định vị nút "Xem thêm" thứ 2 trên trang (do nút 1 nằm ở phần giao hàng)
+    const targetBtn = page.locator('a, button, span').filter({ hasText: /^Xem thêm/i }).nth(1);
+    let found = false;
     
-    // Cuộn xuống từ từ, nếu thấy 1 trong các nút trên lọt vào giữa màn hình thì dừng
+    // Cuộn xuống từ từ, nếu thấy nút Xem thêm thứ 2 lọt vào giữa màn hình thì dừng
     for (let i = 0; i < 20; i++) {
         await page.evaluate(() => window.scrollBy(0, 200));
         await page.waitForTimeout(300); // Nhịp cuộn vừa phải để mắt nhìn kịp
         
-        const count = await readMoreBtns.count();
-        for (let j = 0; j < count; j++) {
-            const btn = readMoreBtns.nth(j);
-            if (await btn.isVisible().catch(() => false)) {
-                const box = await btn.boundingBox();
-                // Phải nằm hoàn toàn trong màn hình và cách top > 150px (né header)
-                if (box && box.height > 0 && box.y > 150 && box.y < (await page.evaluate(() => window.innerHeight)) - 50) {
-                    targetBtn = btn;
-                    break;
-                }
+        if (await targetBtn.isVisible().catch(() => false)) {
+            const box = await targetBtn.boundingBox();
+            // Phải nằm hoàn toàn trong màn hình và cách top > 150px (né header)
+            if (box && box.height > 0 && box.y > 150 && box.y < (await page.evaluate(() => window.innerHeight)) - 50) {
+                found = true;
+                break;
             }
         }
-        
-        if (targetBtn) break;
     }
 
-    if (targetBtn) {
+    if (found) {
         // Dừng lại 2.5 giây để user KỊP NHÌN THẤY chính xác NÚT Xem thêm bị khoanh đỏ (không bị nhầm div)
         await targetBtn.evaluate(node => node.style.border = '2px solid red').catch(() => {});
         await page.waitForTimeout(2500);
@@ -124,7 +118,7 @@ test.describe('Product Detail - Chi tiết sản phẩm', () => {
     await page.waitForTimeout(2000);
   });
 
-  test('TC20 - Bấm chuyển sang tab Đánh giá / Nhận xét', async ({ page }) => {
+  test('TC23 - Bấm chuyển sang tab Đánh giá / Nhận xét', async ({ page }) => {
     await openFirstProductFromSearch(page);
     
     const reviewTab = page.getByText('Đánh giá', { exact: true }).first();
@@ -135,18 +129,37 @@ test.describe('Product Detail - Chi tiết sản phẩm', () => {
     await page.waitForTimeout(1000);
   });
 
-  test('TC21 @demo-fail DEMO FAIL - Mong đợi nút "Thêm vào giỏ hàng" biến thành "HẾT HÀNG"', async ({ page }) => {
-    const productDetailPage = await openFirstProductFromSearch(page);
-    const btn = productDetailPage.getAddToCartButton();
+  test('TC24 - Kiểm tra tính năng thay đổi số lượng sản phẩm mua', async ({ page }) => {
+    await openFirstProductFromSearch(page);
     
-    // Khoanh viền để demo
-    await btn.evaluate(node => node.style.border = '2px solid red').catch(() => {});
-    await page.waitForTimeout(500);
+    // Tìm ô input số lượng
+    const qtyInput = page.locator('input.qty-input, input[name="qty"], input#qty, input.number, input.qty').first();
+    await qtyInput.scrollIntoViewIfNeeded().catch(() => {});
+    // Thay đổi số lượng mua thành 9
+    await qtyInput.click({ clickCount: 3 }); // Click 3 lần để bôi đen toàn bộ số cũ
+    await page.waitForTimeout(200);
+    await page.keyboard.type('9');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1000); // Chờ 1 chút để UI cập nhật trạng thái
     
-    // Bấm vào chữ Giỏ hàng / Chọn mua
-    await btn.click();
+    // Ô input nhận số lượng mới
+    await expect(qtyInput).toHaveValue('9');
+  });
+
+  test('TC25 - Nhập số lượng mua là số âm (-5) tại trang Chi tiết sản phẩm', async ({ page }) => {
+    await openFirstProductFromSearch(page);
     
-    // Mong đợi nút này là HẾT HÀNG (Sẽ fail vì nút này vẫn đang là Thêm vào giỏ hàng)
-    await expect(btn).toHaveText('HẾT HÀNG', { timeout: 2000 });
+    const qtyInput = page.locator('input.qty-input, input[name="qty"], input#qty, input.number, input.qty').first();
+    await qtyInput.scrollIntoViewIfNeeded().catch(() => {});
+    
+    // Nhập '-5'
+    await qtyInput.fill('-5');
+    await qtyInput.press('Enter');
+    
+    // Hệ thống không hiển thị báo lỗi mà sẽ tự động reset hoặc ngăn chặn việc nhập số âm
+    // Ta kiểm tra xem giá trị cuối cùng trong ô input có phải là số hợp lệ (lớn hơn 0) hay không
+    await page.waitForTimeout(1000);
+    const currentValue = await qtyInput.inputValue();
+    expect(Number(currentValue)).toBeGreaterThan(0);
   });
 });

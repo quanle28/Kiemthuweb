@@ -81,16 +81,29 @@ test.describe('Homepage - Trang chủ Hasaki', () => {
     await expect(emailInput).toHaveValue('lequan2004@gmail.com');
   });
 
-  test('TC06 @demo-fail DEMO FAIL - Bấm vào Hỗ trợ khách hàng nhưng mong đợi hiển thị tiếng Ả Rập', async ({ page }) => {
+  test('TC06 - Kiểm tra các liên kết Mạng xã hội (Facebook/Youtube) ở Footer', async ({ page }) => {
     const homePage = new HomePage(page);
     await homePage.goto();
-    const support = page.locator('a, span, div').filter({ hasText: /hỗ trợ|support/i }).first();
     
-    // Thực hiện click vào nút hỗ trợ khách hàng
-    await support.click({ force: true }).catch(() => {});
-    await page.waitForTimeout(500);
+    // Tìm icon Facebook
+    const facebookIcon = page.locator('a[href*="facebook.com/Hasaki.vn"]').first();
     
-    // Bấm vào rồi nhưng lại mong trang chuyển sang tiếng Ả Rập để cố tình làm fail
-    await expect(page.locator('body')).toHaveText(/الدعم/, { timeout: 2000 });
+    // Cuộn trang từ từ đến khu vực chứa icon Facebook và đưa nó vào giữa màn hình
+    await facebookIcon.evaluate(node => node.scrollIntoView({ behavior: 'smooth', block: 'center' })).catch(() => {});
+    await page.waitForTimeout(2000); // Chờ 2s để lướt tới nơi chậm rãi dễ quan sát
+    
+    // Icon Facebook hiển thị và chứa href dẫn đến trang Facebook chính thức của Hasaki
+    await expect(facebookIcon).toBeVisible();
+    await expect(facebookIcon).toHaveAttribute('href', /facebook\.com\/Hasaki\.vn/i);
+    
+    // Hiển thị viền đỏ ở icon Facebook
+    await facebookIcon.evaluate(node => node.style.border = '2px solid red').catch(() => {});
+    await page.waitForTimeout(3000); // Dừng lại 3s để người dùng dễ dàng quan sát viền đỏ
+    
+    // Bấm vào icon đó
+    await facebookIcon.click({ force: true });
+    
+    // Chờ một chút sau khi bấm để demo
+    await page.waitForTimeout(3000);
   });
 });

@@ -62,7 +62,7 @@ class CheckoutPage {
     await expect(validationText.or(addressModal).or(this.page.locator('body')).first()).toBeVisible({ timeout: 10000 });
   }
 
-  async fillShippingFormButDoNotSubmitFinalOrder() {
+  async fillShippingFormButDoNotSubmitFinalOrder(customName = null) {
     await this.openAddressModalIfNeeded();
 
     const phoneInput = this.page.getByPlaceholder(/Số điện thoại/i).first();
@@ -74,8 +74,9 @@ class CheckoutPage {
     await phoneInput.fill(testData.checkoutPhone || '0877507472');
     await expect(phoneInput).toHaveValue(testData.checkoutPhone || '0877507472', { timeout: 5000 });
 
-    await nameInput.fill(testData.checkoutName || 'Nguyen Van Test');
-    await expect(nameInput).toHaveValue(testData.checkoutName || 'Nguyen Van Test', { timeout: 5000 });
+    const nameToFill = customName || testData.checkoutName || 'Nguyen Van Test';
+    await nameInput.fill(nameToFill);
+    await expect(nameInput).toHaveValue(nameToFill, { timeout: 5000 });
 
     // 1) Chọn Tỉnh/TP + Quận/Huyện.
     const districtCombobox = this.page.getByText(/Chọn Tỉnh\/ TP, Quận\/ Huyện|Chọn Tỉnh\/TP, Quận\/Huyện/i).first();

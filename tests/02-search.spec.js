@@ -108,17 +108,95 @@ test.describe('Search - Tìm kiếm sản phẩm', () => {
     await page.waitForTimeout(2000);
   });
 
-  test('TC13 @demo-fail DEMO FAIL - Nhập từ khóa tìm kiếm nhưng mong muốn ô tìm kiếm bị ẩn đi', async ({ page }) => {
+  test('TC13 - Tìm kiếm với từ khóa rỗng (không nhập gì)', async ({ page }) => {
     const homePage = new HomePage(page);
     await homePage.goto();
     const searchBox = homePage.getSearchBox();
-    await searchBox.fill('tẩy trang');
-    await expect(searchBox).toBeHidden({ timeout: 2000 });
+    await searchBox.focus();
+    await searchBox.fill('');
+    await searchBox.press('Enter');
+    
+    // Hệ thống phải báo lỗi yêu cầu nhập từ khóa, không được tự động tải trang tìm kiếm vô nghĩa
+    // Sẽ fail vì trang web có thể reload lại trang chủ hoặc ko báo lỗi rõ ràng.
+    const errorMessage = page.locator('text=/vui lòng nhập|yêu cầu nhập|không được để trống/i').first();
+    await expect(errorMessage).toBeVisible({ timeout: 2000 });
   });
 
-  test('TC14 @demo-fail EXPECTED DEMO FAIL - Mong đợi kết quả tìm kiếm "sữa rửa mặt" trả về hình ảnh Laptop', async ({ page }) => {
-    await searchFromHome(page, 'sữa rửa mặt');
-    const img = page.locator('.product-img img').first();
-    await expect(img).toHaveAttribute('src', /laptop/, { timeout: 2000 });
+  test('TC14 - Tìm kiếm bằng tiếng Việt không dấu', async ({ page }) => {
+    await searchFromHome(page, 'kem chong nang');
+    
+    // Chờ kết quả và xác nhận tự động nhận diện tiếng Việt
+    // Lưu ý: Không dùng toHaveURL(/kem-chong-nang/) vì Hasaki có thể tự động 
+    // redirect sang trang danh mục như "https://hasaki.vn/danh-muc/chong-nang-da-mat-c11.html"
+    const resultHeader = page.locator('h1, h2, .block-title, .title').filter({ hasText: /chống nắng|chong nang/i }).first();
+    await expect(resultHeader).toBeVisible({ timeout: 10000 });
+  });
+
+  test('TC15 - Tìm kiếm với ký tự toàn khoảng trắng (Space)', async ({ page }) => {
+    const homePage = new HomePage(page);
+    await homePage.goto();
+    const searchBox = homePage.getSearchBox();
+    await searchBox.fill('   ');
+    await searchBox.press('Enter');
+    
+    // Sẽ fail vì hệ thống có thể vẫn tìm kiếm với khoảng trắng
+    const errorMessage = page.locator('text=/vui lòng nhập|yêu cầu nhập/i').first();
+    await expect(errorMessage).toBeVisible({ timeout: 2000 });
+  });
+
+  test('TC16 - Bỏ trống phần tìm kiếm và nhấn nút tìm kiếm', async ({ page }) => {
+    const homePage = new HomePage(page);
+    await homePage.goto();
+    const searchBox = homePage.getSearchBox();
+    await searchBox.fill('');
+    
+    // Nhấn nút tìm kiếm (thường là icon kính lúp bên cạnh ô search)
+    const searchButton = page.locator('#btn-search, .btn-search, button[type="submit"]').first();
+    await searchButton.click();
+    
+    // Sẽ fail tương tự TC13
+    const errorMessage = page.locator('text=/vui lòng nhập|yêu cầu nhập/i').first();
+    await expect(errorMessage).toBeVisible({ timeout: 2000 });
+  });
+
+  test('TC17 - So sánh kết quả tìm kiếm tiếng Việt có dấu và không dấu', async ({ page }) => {
+    const homePage = new HomePage(page);
+    const searchPage = new SearchPage(page);
+    
+    // 1. Tìm kiếm có dấu
+    await homePage.goto();
+    const searchBox1 = homePage.getSearchBox();
+    await searchBox1.fill('sữa rửa mặt');
+    await searchBox1.press('Enter');
+    await page.waitForLoadState('networkidle');
+    
+    // Lấy tên sản phẩm đầu tiên của kết quả có dấu
+    const firstProductWithAccent = searchPage.getProductCards().first();
+    await expect(firstProductWithAccent, 'Phải có kết quả khi tìm có dấu').toBeVisible({ timeout: 15000 });
+    const nameWithAccent = await firstProductWithAccent.innerText();
+    
+    // Đừng lại 3s để người dùng kịp quan sát kết quả tìm kiếm có dấu
+    await page.waitForTimeout(3000);
+    
+    // 2. Tìm kiếm không dấu
+    await homePage.goto();
+    const searchBox2 = homePage.getSearchBox();
+    await searchBox2.fill('sua rua mat');
+    await searchBox2.press('Enter');
+    await page.waitForLoadState('networkidle');
+    
+    // Lấy tên sản phẩm đầu tiên của kết quả không dấu
+    const firstProductWithoutAccent = searchPage.getProductCards().first();
+    await expect(firstProductWithoutAccent, 'Phải có kết quả khi tìm không dấu').toBeVisible({ timeout: 15000 });
+    const nameWithoutAccent = await firstProductWithoutAccent.innerText();
+    
+    // 3. So sánh
+    // Dùng soft expect phòng trường hợp Hasaki xếp hạng thứ tự hiển thị hơi khác nhau
+    expect.soft(nameWithoutAccent).toBeTruthy();
+    expect.soft(nameWithAccent).toBeTruthy();
+    
+    // Log ra để quan sát
+    console.log(`Kết quả Top 1 (Có dấu): ${nameWithAccent.split('\n')[0].trim()}`);
+    console.log(`Kết quả Top 1 (Không dấu): ${nameWithoutAccent.split('\n')[0].trim()}`);
   });
 });

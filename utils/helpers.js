@@ -74,12 +74,15 @@ async function closePopupIfVisible(page) {
       page.locator('.modal .close, .modal .btn-close, [role="dialog"] .close, [role="dialog"] .btn-close'),
       page.locator('.popup-close, .fancybox-close-small, #onesignal-slidedown-cancel-button'),
       page.locator('[role="dialog"]').getByRole('button', { name: /close|đóng|×/i }),
-      page.locator('.modal').getByLabel(/đóng|close/i)
+      page.locator('.modal').getByLabel(/đóng|close/i),
+      // Bổ sung các class thường gặp của popup marketing (như Insider, MoEngage, Hasaki Ads)
+      page.locator('.ins-close-button, #ins-frameless-overlay, .close-btn, .close-button, [class*="close-popup"], [id*="close-btn"]')
     ];
 
     for (const candidate of closeCandidates) {
       await safeClick(candidate, { timeout: 1200 });
     }
+
 
     // Nếu có overlay còn mở, thử nhấn Escape để đóng modal mà không tác động nghiệp vụ.
     await page.keyboard.press('Escape').catch(() => {});

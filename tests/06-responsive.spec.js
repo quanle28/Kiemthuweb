@@ -7,7 +7,7 @@ const testData = require('../utils/test-data');
 const { waitForPageReady } = require('../utils/helpers');
 
 test.describe('Responsive Mobile - Kiểm thử giao diện mobile', () => {
-  test('TC31 - Trang chủ hiển thị tốt trên mobile', async ({ page }) => {
+  test('TC37 - Trang chủ hiển thị tốt trên mobile', async ({ page }) => {
     // Arrange
     const homePage = new HomePage(page);
 
@@ -21,7 +21,7 @@ test.describe('Responsive Mobile - Kiểm thử giao diện mobile', () => {
     await expect(page.locator('body')).not.toHaveText(/fatal error|server error|exception/i);
   });
 
-  test('TC32 - Tìm kiếm sản phẩm trên mobile', async ({ page }) => {
+  test('TC38 - Tìm kiếm sản phẩm trên mobile', async ({ page }) => {
     // Arrange
     const homePage = new HomePage(page);
     await homePage.goto();
@@ -36,7 +36,7 @@ test.describe('Responsive Mobile - Kiểm thử giao diện mobile', () => {
     await expect(page.locator('body')).toBeVisible();
   });
 
-  test('TC33 - Chi tiết sản phẩm trên mobile', async ({ page }) => {
+  test('TC39 - Chi tiết sản phẩm trên mobile', async ({ page }) => {
     // Arrange
     const homePage = new HomePage(page);
     await homePage.goto();
@@ -54,7 +54,7 @@ test.describe('Responsive Mobile - Kiểm thử giao diện mobile', () => {
     await productDetailPage.verifyAddToCartButtonVisible();
   });
 
-  test('TC34 - Giỏ hàng trên mobile', async ({ page }) => {
+  test('TC40 - Giỏ hàng trên mobile', async ({ page }) => {
     // Arrange
     const homePage = new HomePage(page);
     await homePage.goto();
@@ -88,7 +88,7 @@ test.describe('Responsive Mobile - Kiểm thử giao diện mobile', () => {
     await expect(page.locator('body')).not.toHaveText(/fatal error|server error|exception/i);
   });
 
-  test('TC35 - Bấm mở menu (hamburger) trên mobile', async ({ page }) => {
+  test('TC41 - Bấm mở menu (hamburger) trên mobile', async ({ page }) => {
     const homePage = new HomePage(page);
     await homePage.goto();
     
@@ -104,10 +104,71 @@ test.describe('Responsive Mobile - Kiểm thử giao diện mobile', () => {
     await page.waitForTimeout(2000); // Chờ menu trượt ra/UI update
   });
 
-  test('TC36 @demo-fail DEMO FAIL - Mong đợi nút "Tải app Hasaki cho Windows" trên bản mobile', async ({ page }) => {
+  test('TC42 - Kiểm tra thanh Bottom Navigation (Điều hướng đáy) trên Mobile', async ({ page }) => {
     const homePage = new HomePage(page);
     await homePage.goto();
-    const btn = page.locator('a, button').filter({ hasText: /Tải app Hasaki cho Windows/i }).first();
-    await expect(btn).toBeVisible({ timeout: 2000 });
+    // Đợi 2-3s để popup quảng cáo (nếu có) có thời gian xuất hiện
+    await page.waitForTimeout(2000);
+    // Chủ động đóng lại lần nữa vì popup trên mobile thường trễ
+    await homePage.closePopupIfVisible();
+    
+
+    // Lăn trang xuống dưới sâu một chút để kích hoạt Nút lên đầu trang (Back to top)
+    await page.mouse.wheel(0, 1500);
+    await page.waitForTimeout(1500);
+    
+    // Nút cuộn lên đầu trang (thường nằm ở góc phải dưới, có nền xám, chứa icon mũi tên)
+    const backToTopBtn = page.locator('button.fixed.rounded-full:has(svg), button.bg-\\[\\#666\\].rounded-full.fixed, button:has(svg.-rotate-90)').first();
+    
+    // Nút này phải xuất hiện sau khi cuộn xuống
+    await expect(backToTopBtn).toBeVisible({ timeout: 5000 });
+    
+    // Khoanh viền đỏ để user dễ nhìn thấy
+    await backToTopBtn.evaluate(node => node.style.border = '3px solid red').catch(() => {});
+    await page.waitForTimeout(1500);
+    
+    // Khi lăn ngược lên trên cùng, nút này sẽ biến mất
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(1500);
+    await expect(backToTopBtn).toBeHidden({ timeout: 5000 });
+  });
+
+  test('TC43 - Kiểm tra tràn ngang layout trên Mobile khi cuộn trang', async ({ page }) => {
+    const homePage = new HomePage(page);
+    await homePage.goto();
+    
+    // Cuộn trang xuống thật sâu từ từ để dễ quan sát (Visual Scroll)
+    for (let i = 0; i < 5; i++) {
+      await page.mouse.wheel(0, 800);
+      await page.waitForTimeout(400); // Đợi 1 chút giữa mỗi lần cuộn
+    }
+    
+    // Thử vuốt ngang màn hình (giả lập kéo thả / touch drag trên điện thoại)
+    const viewportSize = page.viewportSize();
+    const startX = viewportSize.width * 0.8; // Bắt đầu từ 80% chiều rộng bên phải
+    const endX = viewportSize.width * 0.2;   // Kéo sang 20% chiều rộng bên trái
+    const centerY = viewportSize.height / 2;
+
+    // Vuốt từ Phải sang Trái
+    await page.mouse.move(startX, centerY);
+    await page.mouse.down();
+    await page.mouse.move(endX, centerY, { steps: 15 }); // steps giúp kéo từ từ
+    await page.mouse.up();
+    await page.waitForTimeout(1000);
+
+    // Vuốt từ Trái sang Phải
+    await page.mouse.move(endX, centerY);
+    await page.mouse.down();
+    await page.mouse.move(startX, centerY, { steps: 15 });
+    await page.mouse.up();
+    await page.waitForTimeout(1000);
+    
+    // Lấy kích thước để kiểm tra tràn ngang
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    
+    // Không có phần tử nào bị tràn chiều rộng (overflow), không xuất hiện thanh cuộn ngang
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 5); // Cho phép sai số nhỏ
+
   });
 });

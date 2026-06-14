@@ -22,10 +22,11 @@ class HomePage {
     // Hasaki thường đổi placeholder ô tìm kiếm theo chiến dịch marketing.
     // Vì vậy không chỉ match chữ "tìm", mà ưu tiên textbox trong Header và loại trừ email newsletter.
     return this.page
-      .getByPlaceholder(/tìm kiếm|tìm sản phẩm|bạn cần tìm/i)
+      .getByPlaceholder(/tìm kiếm|tìm sản phẩm|bạn cần tìm|tìm trong/i)
       .or(this.page.getByRole('searchbox'))
       .or(this.page.locator('header input:not([type="email"]), [role="banner"] input:not([type="email"])').first())
-      .or(this.page.locator('input[type="text"]:not([type="email"]), input:not([type="email"])').first());
+      .or(this.page.locator('input[type="text"]:not([type="email"]), input:not([type="email"])').first())
+      .first();
   }
 
   getCartLink() {

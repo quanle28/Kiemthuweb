@@ -90,7 +90,7 @@ class ExcelReporter {
     // Định dạng Header Sheet 1
     const headerRow = sheet1.getRow(1);
     headerRow.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF595959' } };
+    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4472C4' } };
     headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
     headerRow.height = 25;
 
@@ -172,7 +172,7 @@ class ExcelReporter {
     
     const s2Header = sheet2.getRow(1);
     s2Header.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-    s2Header.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF595959' } };
+    s2Header.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4472C4' } };
     s2Header.alignment = { vertical: 'middle', horizontal: 'center' };
     s2Header.height = 25;
 
